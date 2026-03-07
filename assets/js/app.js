@@ -1,5 +1,3 @@
-'use strict';
-
 const esc = s => String(s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -265,7 +263,7 @@ function bindReminderActions(container) {
     });
 }
 
-/* ── View loading ─── */
+/* View loading */
 async function loadView(view) {
     currentView = view;
     document.querySelectorAll('.nav-item[data-view]').forEach(el =>
@@ -311,7 +309,7 @@ async function loadView(view) {
     } catch(e) { console.error(e); showToast('Failed to load','error'); }
 }
 
-/* ── Overdue tasks ── */
+/* Overdue tasks */
 async function loadOverdueTasks() {
     try {
         const data  = await api('overdue');
@@ -328,7 +326,7 @@ async function loadOverdueTasks() {
     } catch {}
 }
 
-/* ── Reminders list ─ */
+/* Reminders list ─ */
 function renderRemindersList(reminders) {
     const el = document.getElementById('list-reminders');
     if (!el) return;
@@ -340,8 +338,8 @@ function renderRemindersList(reminders) {
             <button class="btn btn-primary" style="margin-top:16px" onclick="openAddReminderModal()">Add reminder</button>
         </div>`; return;
     }
-    const today    = new Date().toISOString().slice(0,10);
-    const tomorrow = new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const today = getNPTDateStr();
+    const tomorrow = (()=>{ const t=new Date(new Date().getTime()+(345-new Date().getTimezoneOffset())*60000+86400000); return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,"0")}-${String(t.getUTCDate()).padStart(2,"0")}`; })();
     const groups   = {};
     reminders.forEach(r => { const k=r.reminder_date||'Unknown'; (groups[k]=groups[k]||[]).push(r); });
     el.innerHTML = `<div class="reminders-add-bar"><button class="btn btn-primary btn-sm" onclick="openAddReminderModal()">+ Add reminder</button></div>`
@@ -359,7 +357,7 @@ function renderRemindersList(reminders) {
     bindReminderActions(el);
 }
 
-/* ── Completed view ─ */
+/* Completed view ─ */
 function renderCompleted(tasks) {
     const el = document.getElementById('list-completed');
     if (!el) return;
@@ -385,7 +383,7 @@ function renderCompleted(tasks) {
     });
 }
 
-/* ── Quick-add bar ── */
+/* Quick-add bar */
 function initQuickAdd() {
     const form = document.getElementById('quickAddForm');
     if (!form) return;
@@ -397,7 +395,7 @@ function initQuickAdd() {
         const title = input.value.trim();
         if (!title) return;
         isSubmitting = true;
-        const today = new Date().toISOString().slice(0,10);
+        const today = getNPTDateStr();
         const body  = { title, priority:4, is_goal: currentView==='goals'?1:0 };
         if (currentView==='today') { body.due_date=today; const bs=NepaliDate.adToBS(today); if(bs) body.due_bs=NepaliDate.format(bs); }
         try { await api('add_task',body); input.value=''; await loadView(currentView); showToast(currentView==='goals'?'Goal added':'Task added'); }
@@ -415,7 +413,7 @@ function initQuickAdd() {
     }
 }
 
-/* ── Badges─── */
+/* Badge */
 async function updateTodayBadge(tasksArg) {
     let count;
     if (tasksArg !== undefined) count = tasksArg.length;
@@ -433,9 +431,21 @@ async function updateReminderBadge() {
     } catch {}
 }
 
-/* ── Calendar─ */
+/* Calendar─ */
 const AD_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const TODAY_STR = new Date().toISOString().slice(0,10);
+
+/* Nepal time is UTC+5:45 — always use this for "today" comparisons */
+function getNPTDateStr() {
+    const now = new Date();
+    // Offset Nepal = +5h 45m = 345 minutes
+    const nptMs = now.getTime() + (345 - now.getTimezoneOffset()) * 60000;
+    const npt   = new Date(nptMs);
+    const y = npt.getUTCFullYear();
+    const m = String(npt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(npt.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+const TODAY_STR = getNPTDateStr();
 
 async function loadCalendarMonth() {
     const year=calDate.getFullYear(), month=calDate.getMonth()+1;
@@ -546,7 +556,7 @@ function renderCalGrid() {
     });
 }
 
-/* ── Calendar day popup ─ */
+/* Calendar day popup ─ */
 function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
     const popup   = document.getElementById('calPopup');
     const bs      = NepaliDate.adToBS(dateStr);
@@ -572,7 +582,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
 
     let body = '';
 
-    /* ── Regular active tasks ─ */
+    /* Regular active tasks ─ */
     if (normalTasks.length) {
         body += `<div class="cal-popup-section-label">Tasks</div>`;
         body += normalTasks.map(t => {
@@ -584,7 +594,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
         }).join('');
     }
 
-    /* ── Overdue tasks  */
+    /* Overdue tasks  */
     if (overdueTasks.length) {
         body += `<div class="cal-popup-section-label" style="color:var(--danger);margin-top:${normalTasks.length ? 10 : 0}px">Overdue</div>`;
         body += overdueTasks.map(t => {
@@ -596,7 +606,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
         }).join('');
     }
 
-    /* ── Completed tasks ── */
+    /* Completed tasks */
     if (completedTasks.length) {
         const prevCount = normalTasks.length + overdueTasks.length;
         body += `<div class="cal-popup-section-label" style="color:var(--success);margin-top:${prevCount ? 10 : 0}px">Completed</div>`;
@@ -606,7 +616,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
         </div>`).join('');
     }
 
-    /* ── Reminders  */
+    /* Reminders  */
     if (rems.length) {
         const prevCount = normalTasks.length + overdueTasks.length + completedTasks.length;
         body += `<div class="cal-popup-section-label" style="margin-top:${prevCount ? 10 : 0}px">Reminders</div>`;
@@ -620,7 +630,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
         </div>`).join('');
     }
 
-    /* ── Daily log — only shown when already rated  */
+    /* Daily log — only shown when already rated  */
     const hasLog = log && log.rating !== null && log.rating !== undefined;
     if (hasLog && (_past || _today)) {
         const isGood = parseFloat(log.rating) >= 4.5;
@@ -635,7 +645,7 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
     const hasContent = body.length > 0;
     const noTopBorder = !hasContent ? ' style="border-top:none;padding-top:0;margin-top:0"' : '';
 
-    /* ── Action buttons ─── */
+    /* Action buttons */
     let actionsHTML = '';
 
     if (_past) {
@@ -681,10 +691,10 @@ function showCalPopup(cell, dateStr, tasks, rems, log, canRate) {
         </div>`;
     }
 
-    /* ── Render ─── */
+    /* Render */
     document.getElementById('calPopupBody').innerHTML = body + actionsHTML;
 
-    /* ── Position ─ */
+    /* Position ─ */
     popup.style.display   = 'block';
     popup.style.opacity   = '0';
     popup.style.transform = 'translateY(4px)';
@@ -724,12 +734,12 @@ document.addEventListener('click', e=>{
     if(e.target.closest('#calNext')){ calDate.setMonth(calDate.getMonth()+1); document.getElementById('calPopup').style.display='none'; renderCalendar(); }
 });
 
-/* ── Add/edit task modal  */
+/* Add/edit task modal  */
 function openAddTaskModal(prefill={}) {
     document.getElementById('addTaskForm').reset();
     document.getElementById('addTaskId').value='';
     document.getElementById('taskPomInfo').style.display='none';
-    const today=new Date().toISOString().slice(0,10);
+    const today = getNPTDateStr();
     const dueDate=prefill.due_date||(currentView==='today'?today:'');
     if(dueDate){document.getElementById('addDueDate').value=dueDate; showBSPreview(dueDate);}
     const isGoal=prefill.is_goal!==undefined?prefill.is_goal:(currentView==='goals'?1:0);
@@ -792,11 +802,11 @@ document.getElementById('addTaskForm')?.addEventListener('submit', async e=>{
 });
 document.getElementById('addDueDate')?.addEventListener('input',e=>showBSPreview(e.target.value));
 
-/* ── Add/edit reminder modal  */
+/* Add/edit reminder modal  */
 function openAddReminderModal(prefill={}){
     document.getElementById('addReminderForm').reset();
     document.getElementById('addReminderId').value='';
-    const today=new Date().toISOString().slice(0,10);
+    const today = getNPTDateStr();
     const date=prefill.reminder_date||today;
     document.getElementById('reminderDate').value=date;
     document.getElementById('reminderColor').value='#6366f1';
@@ -879,7 +889,7 @@ document.getElementById('addReminderForm')?.addEventListener('submit', async e=>
     finally{ savingReminder=false; }
 });
 
-/* ── Tags─ */
+/* Tags─ */
 async function loadTags(){
     try{ const data=await api('get_tags'); allTags=data.tags||[]; renderTagManager(); } catch {}
 }
@@ -918,9 +928,9 @@ document.getElementById('addTagForm')?.addEventListener('submit', async e=>{
     catch{ showToast('Error','error'); }
 });
 
-/* ── Daily Log Modal  */
+/* Daily Log Modal  */
 function openDailyLogModal(date) {
-    const today = new Date().toISOString().slice(0,10);
+    const today = getNPTDateStr();
     const targetDate = date || today;
     if (targetDate > today) { showToast('You can only rate past days or today', 'error'); return; }
     document.getElementById('dlDate').value = targetDate;
@@ -968,7 +978,7 @@ document.getElementById('saveDailyLog')?.addEventListener('click', async () => {
     } catch { showToast('Error saving log','error'); }
 });
 
-/* ── Profile View ─── */
+/* Profile View */
 async function loadProfileView() {
     const root = document.getElementById('profile-root');
     if (!root) return;
@@ -980,7 +990,7 @@ async function loadProfileView() {
         const p    = profData.profile;
         const s    = statsData;
         const poms = pomData.sessions || [];
-        const today = new Date().toISOString().slice(0,10);
+        const today = getNPTDateStr();
         const todayLog = await api(`get_daily_log&date=${today}`);
         renderProfileView(root, p, s, poms, todayLog.log);
     } catch(e) {
@@ -1231,7 +1241,7 @@ function renderProfileView(root, p, s, poms, todayLog) {
     pomInitInline();
 }
 
-/* ── Profile: save name ─ */
+/* Profile: save name ─ */
 async function saveProfileName() {
     const name = document.getElementById('profileNameInput')?.value.trim();
     if (!name) return;
@@ -1239,7 +1249,7 @@ async function saveProfileName() {
     catch { showToast('Error updating name','error'); }
 }
 
-/* ── Profile: photo upload ── */
+/* Profile: photo upload */
 async function uploadProfilePhoto(input) {
     if (!input.files || !input.files[0]) return;
     const fd = new FormData();
@@ -1271,15 +1281,21 @@ function updateAvatarDisplay(url) {
     if (sidebarAv) sidebarAv.innerHTML = `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
 }
 
-// Stopwatch engine
 const SW = {
     running: false,
-    elapsed: 0,
+    elapsed: 0,   
+    startTs: null, 
     interval: null,
     taskId: null,
     taskTitle: null,
     sessionStart: null,
 };
+function swElapsedSec() {
+    if (SW.running && SW.startTs !== null) {
+        return Math.floor((SW.elapsed + (Date.now() - SW.startTs)) / 1000);
+    }
+    return Math.floor(SW.elapsed / 1000);
+}
 let _activeTimerTab = 'pomodoro';
 
 function switchTimerTab(tab) {
@@ -1404,20 +1420,23 @@ async function openTaskPicker(target = 'stopwatch') {
 
 function swToggle() {
     if (SW.running) {
+        // Pause: accumulate elapsed ms
+        SW.elapsed += Date.now() - SW.startTs;
+        SW.startTs = null;
         clearInterval(SW.interval);
         SW.running = false;
     } else {
         if (!SW.sessionStart) SW.sessionStart = new Date().toISOString();
+        SW.startTs = Date.now();
         SW.running = true;
-        SW.interval = setInterval(() => { SW.elapsed++; swUpdateUI(); }, 1000);
+        SW.interval = setInterval(() => { swUpdateUI(); }, 500);
     }
     swUpdateUI();
 }
 
-/* Stop, save the session to DB, then reset */
 async function swStop() {
-    if (SW.elapsed < 5) {
-        // Too short — just reset silently
+    const elapsedSec = swElapsedSec();
+    if (elapsedSec < 5) {
         swReset();
         return;
     }
@@ -1429,15 +1448,15 @@ async function swStop() {
         await api('add_pomodoro', {
             task_id:      SW.taskId,
             task_title:   SW.taskTitle || 'Stopwatch session',
-            duration_min: Math.round(SW.elapsed / 60) || 1,
-            elapsed_sec:  SW.elapsed,
-            session_date: new Date().toISOString().slice(0, 10),
+            duration_min: Math.round(elapsedSec / 60) || 1,
+            elapsed_sec:  elapsedSec,
+            session_date: getNPTDateStr(),
             started_at:   SW.sessionStart || endedAt,
             ended_at:     endedAt,
-            timer_type:   'stopwatch',   // NEW field — lets history distinguish SW vs Pom
+            timer_type:   'stopwatch',
             completed:    1,
         });
-        showToast(`Stopwatch session saved — ${formatSeconds(SW.elapsed)} logged ✓`);
+        showToast(`Stopwatch session saved — ${formatSeconds(elapsedSec)} logged ✓`);
         if (currentView === 'profile') loadProfileView();
     } catch(e) {
         console.error('Could not save stopwatch session:', e);
@@ -1449,17 +1468,19 @@ async function swStop() {
 
 function swReset() {
     clearInterval(SW.interval);
-    SW.running     = false;
-    SW.elapsed     = 0;
+    SW.running      = false;
+    SW.elapsed      = 0;
+    SW.startTs      = null;
     SW.sessionStart = null;
-    _swFsMode      = false;
+    _swFsMode       = false;
     swUpdateUI();
 }
 
 function swUpdateUI() {
-    const h = Math.floor(SW.elapsed / 3600);
-    const m = Math.floor((SW.elapsed % 3600) / 60);
-    const s = SW.elapsed % 60;
+    const totalSec = swElapsedSec();
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
     const timeStr = h > 0
         ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
         : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
@@ -1468,18 +1489,18 @@ function swUpdateUI() {
     if (disp) disp.textContent = timeStr;
 
     const status = document.getElementById('swStatus');
-    if (status) status.textContent = SW.running ? 'Running' : SW.elapsed > 0 ? 'Paused' : 'Ready';
+    if (status) status.textContent = SW.running ? 'Running' : totalSec > 0 ? 'Paused' : 'Ready';
 
     const btn = document.getElementById('swStartStopBtn');
-    if (btn) btn.textContent = SW.running ? 'Pause' : SW.elapsed > 0 ? 'Resume' : 'Start';
+    if (btn) btn.textContent = SW.running ? 'Pause' : totalSec > 0 ? 'Resume' : 'Start';
 
     const elapsed = document.getElementById('swElapsedLabel');
-    if (elapsed && SW.elapsed > 0) elapsed.textContent = `Elapsed: ${formatSeconds(SW.elapsed)}`;
+    if (elapsed && totalSec > 0) elapsed.textContent = `Elapsed: ${formatSeconds(totalSec)}`;
     else if (elapsed) elapsed.textContent = '';
 
     // Progress bar — loops every 60s visually
     const prog = document.getElementById('swProgressFill');
-    if (prog) prog.style.width = ((SW.elapsed % 60) / 60 * 100) + '%';
+    if (prog) prog.style.width = ((totalSec % 60) / 60 * 100) + '%';
 
     // Fullscreen sync
     if (_swFsMode) {
@@ -1488,9 +1509,9 @@ function swUpdateUI() {
         const fss = document.getElementById('pomFsStartStop');
         const fsr = document.getElementById('pomFsReset');
         if (fst) fst.textContent = timeStr;
-        if (fsb) fsb.style.width = ((SW.elapsed % 60) / 60 * 100) + '%';
+        if (fsb) fsb.style.width = ((totalSec % 60) / 60 * 100) + '%';
         if (fss) {
-            fss.textContent = SW.running ? 'Pause' : SW.elapsed > 0 ? 'Resume' : 'Start';
+            fss.textContent = SW.running ? 'Pause' : totalSec > 0 ? 'Resume' : 'Start';
             fss.onclick = swToggle;
         }
         if (fsr) {
@@ -1503,7 +1524,7 @@ function swUpdateUI() {
     }
 }
 
-/* ── Start stopwatch from task context menu ─── */
+/* Start stopwatch from task context menu */
 function startStopwatchFromTask(taskId, taskTitle) {
     SW.taskId    = taskId;
     SW.taskTitle = taskTitle;
@@ -1518,30 +1539,38 @@ function startStopwatchFromTask(taskId, taskTitle) {
     }, 450);
 }
 
-// Pomodoro Engine
+// Pomodoro Engine — uses Date.now() so hosting throttle can't slow it down
 const POM = {
     taskId: null, taskTitle: null,
-    totalSec: 25*60, elapsedSec: 0,
+    totalSec: 25*60,
+    elapsed: 0,     // accumulated ms at last pause
+    startTs: null,  // Date.now() when last resumed
     running: false, interval: null,
     modeName: 'Focus', sessionStart: null, sessions: 0,
 };
+function pomElapsedSec() {
+    if (POM.running && POM.startTs !== null) {
+        return Math.floor((POM.elapsed + (Date.now() - POM.startTs)) / 1000);
+    }
+    return Math.floor(POM.elapsed / 1000);
+}
 
-function pomSecondsLeft() { return Math.max(0, POM.totalSec - POM.elapsedSec); }
+function pomSecondsLeft() { return Math.max(0, POM.totalSec - pomElapsedSec()); }
 function pomFormatTime(sec) {
     const m=Math.floor(sec/60), s=sec%60;
     return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
 }
 function pomUpdateUI() {
     const left = pomSecondsLeft();
-    const pct  = POM.totalSec > 0 ? ((POM.elapsedSec/POM.totalSec)*100) : 0;
+    const pct  = POM.totalSec > 0 ? ((pomElapsedSec()/POM.totalSec)*100) : 0;
     const td=document.getElementById('pomTimerDisplay'), pf=document.getElementById('pomProgressFill'), ss=document.getElementById('pomStartStop');
     if (td) td.textContent = pomFormatTime(left);
     if (pf) pf.style.width = pct+'%';
-    if (ss) ss.textContent = POM.running ? 'Pause' : (POM.elapsedSec>0 ? 'Resume' : 'Start');
+    if (ss) ss.textContent = POM.running ? 'Pause' : (pomElapsedSec()>0 ? 'Resume' : 'Start');
     const fst=document.getElementById('pomFsTimer'), fsb=document.getElementById('pomFsBar'), fss=document.getElementById('pomFsStartStop');
     if (fst) fst.textContent = pomFormatTime(left);
     if (fsb) fsb.style.width = pct+'%';
-    if (fss) fss.textContent = POM.running ? 'Pause' : (POM.elapsedSec>0 ? 'Resume' : 'Start');
+    if (fss) fss.textContent = POM.running ? 'Pause' : (pomElapsedSec()>0 ? 'Resume' : 'Start');
     const dotsEl=document.getElementById('pomFsSessions');
     if (dotsEl) dotsEl.innerHTML = Array.from({length:Math.max(4,POM.sessions+1)},(_,i)=>
         `<div class="pom-fs-dot${i<POM.sessions?' done':''}"></div>`).join('');
@@ -1578,21 +1607,26 @@ function applyCustomTimer() {
 
 function pomReset(silent) {
     clearInterval(POM.interval);
-    POM.running = false; POM.elapsedSec = 0; POM.sessionStart = null;
+    POM.running = false; POM.elapsed = 0; POM.startTs = null; POM.sessionStart = null;
     pomUpdateUI();
 }
 function pomToggle() {
-    if (POM.running) { clearInterval(POM.interval); POM.running = false; }
-    else {
+    if (POM.running) {
+        // Pause: accumulate elapsed ms
+        POM.elapsed += Date.now() - POM.startTs;
+        POM.startTs = null;
+        clearInterval(POM.interval);
+        POM.running = false;
+    } else {
         if (!POM.sessionStart) POM.sessionStart = new Date().toISOString();
+        POM.startTs = Date.now();
         POM.running = true;
         POM.interval = setInterval(() => {
-            POM.elapsedSec++;
             pomUpdateUI();
-            if (POM.elapsedSec >= POM.totalSec) {
+            if (pomElapsedSec() >= POM.totalSec) {
                 clearInterval(POM.interval); POM.running = false; pomSessionComplete();
             }
-        }, 1000);
+        }, 500);
     }
     pomUpdateUI();
 }
@@ -1604,8 +1638,8 @@ async function pomSessionComplete() {
             task_id:      POM.taskId,
             task_title:   POM.taskTitle||'Free session',
             duration_min: Math.round(POM.totalSec/60),
-            elapsed_sec:  POM.elapsedSec,
-            session_date: new Date().toISOString().slice(0,10),
+            elapsed_sec:  pomElapsedSec(),
+            session_date: getNPTDateStr(),
             started_at:   POM.sessionStart,
             ended_at:     endedAt,
             timer_type:   'pomodoro',
@@ -1627,7 +1661,7 @@ async function pomSessionComplete() {
     if (addMore) {
         const minsStr=prompt('How many more minutes?','5');
         const mins=parseInt(minsStr);
-        if (mins && mins>0) { POM.totalSec=mins*60; POM.elapsedSec=0; POM.sessionStart=new Date().toISOString(); pomUpdateUI(); pomToggle(); }
+        if (mins && mins>0) { POM.totalSec=mins*60; POM.elapsed=0; POM.startTs=null; POM.sessionStart=new Date().toISOString(); pomUpdateUI(); pomToggle(); }
     } else {
         if (POM.taskId) {
             const markDone = confirm('Mark this task as complete?');
@@ -1647,7 +1681,7 @@ async function pomSessionComplete() {
     }
 }
 
-/* ── Start pomodoro from task  */
+/* Start pomodoro from task  */
 function startPomodoroFromTask(taskId, taskTitle, fullscreen) {
     POM.taskId=taskId; POM.taskTitle=taskTitle; pomReset(true);
     if (fullscreen) { openPomodoroFullscreen(); }
@@ -1660,7 +1694,7 @@ function startPomodoroFromTask(taskId, taskTitle, fullscreen) {
     }
 }
 
-/* ── Fullscreen pomodoro  */
+/* Fullscreen pomodoro  */
 function openPomodoroFullscreen() {
     const overlay=document.getElementById('pomodoroOverlay'); if(!overlay) return;
     const fsTask=document.getElementById('pomFsTask'); if(fsTask) fsTask.textContent=POM.taskTitle||'';
@@ -1679,7 +1713,7 @@ document.getElementById('pomFsClose')?.addEventListener('click',()=>{
 document.getElementById('pomFsStartStop')?.addEventListener('click', pomToggle);
 document.getElementById('pomFsReset')?.addEventListener('click', ()=>pomReset(false));
 
-/* ── Diary View ─ */
+/* Diary View ─ */
 async function loadDiaryView() {
     const root = document.getElementById('diary-root');
     if (!root) return;
@@ -1769,7 +1803,7 @@ function diaryCardHTML(entry) {
     </div>`;
 }
 
-/* ── Diary Writing Pad ── */
+/* Diary Writing Pad */
 let selectedDiaryColor     = '#ffffff';
 let selectedDiaryFontColor = '#111827';
 
@@ -1935,7 +1969,7 @@ function openDiaryModal(entryId) {
     openDiaryWritingPad(entryId);
 }
 
-/* ── Nav── */
+/* Na */
 document.querySelectorAll('.nav-item[data-view]').forEach(item =>
     item.addEventListener('click', () => { if(item.dataset.view) loadView(item.dataset.view); })
 );
@@ -1945,7 +1979,7 @@ document.getElementById('sidebarAddTask')?.addEventListener('click', () => {
     else openAddTaskModal();
 });
 
-/* ── Boot─ */
+/* Boot─ */
 document.addEventListener('DOMContentLoaded', () => {
     loadTags();
     initQuickAdd();
