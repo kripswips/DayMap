@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Kathmandu');
 
 require_once 'includes/auth.php';
 require_once 'includes/db.php';
@@ -162,7 +163,7 @@ $overdueCount = (int)$stmt4->fetchColumn();
             </form>
         </div>
 
-        <!-- ── View: Today ── -->
+        <!-- View: Today -->
         <div class="view-section" data-view="today">
             <div class="task-list" id="list-today"></div>
             <div id="overdue-section" style="margin-top:24px;display:none">
@@ -179,22 +180,22 @@ $overdueCount = (int)$stmt4->fetchColumn();
             </div>
         </div>
 
-        <!-- ── View: Upcoming ── -->
+        <!-- View: Upcoming -->
         <div class="view-section" data-view="upcoming" style="display:none">
             <div class="task-list" id="list-upcoming"></div>
         </div>
 
-        <!-- ── View: Goals ── -->
+        <!-- View: Goals -->
         <div class="view-section" data-view="goals" style="display:none">
             <div class="task-list" id="list-goals"></div>
         </div>
 
-        <!-- ── View: Reminders ── -->
+        <!-- View: Reminders -->
         <div class="view-section" data-view="reminders" style="display:none">
             <div id="list-reminders"></div>
         </div>
 
-        <!-- ── View: Calendar ── -->
+        <!-- View: Calendar -->
         <div class="view-section" data-view="calendar" style="display:none">
             <div class="cal-wrap">
                 <div class="cal-nav-bar">
@@ -221,12 +222,12 @@ $overdueCount = (int)$stmt4->fetchColumn();
             </div>
         </div>
 
-        <!-- ── View: Completed ── -->
+        <!-- View: Completed -->
         <div class="view-section" data-view="completed" style="display:none">
             <div id="list-completed"></div>
         </div>
 
-        <!-- ── View: Tags ── -->
+        <!-- View: Tags -->
         <div class="view-section" data-view="tags" style="display:none">
             <div class="card" style="max-width:520px">
                 <h3 style="font-size:.95rem;margin-bottom:16px">Your tags</h3>
@@ -247,12 +248,12 @@ $overdueCount = (int)$stmt4->fetchColumn();
             </div>
         </div>
 
-        <!-- ── View: Profile ── -->
+        <!-- View: Profile -->
         <div class="view-section" data-view="profile" style="display:none">
             <div id="profile-root"></div>
         </div>
 
-        <!-- ── View: Diary ── -->
+        <!-- View: Diary -->
         <div class="view-section" data-view="diary" style="display:none">
             <div id="diary-root"></div>
         </div>
